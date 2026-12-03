@@ -10,49 +10,59 @@ permissions: {}
 
 jobs:
   tests:
+    name: Complete tests and coverage check
     runs-on: ubuntu-latest
     permissions:
       contents: read
+
     steps:
-      - name: Checkout
+      - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
 
-      - name: Set up Python
-        run: uv python install 3.12
+      - name: Install project dependencies
+        run: uv sync --locked --group dev
 
-      - name: Run test suite
+      - name: Run complete test suite with coverage
         run: uv run pytest --cov --cov-report=term-missing
 
   eval:
+    name: Offline research-quality evaluation
     runs-on: ubuntu-latest
     permissions:
       contents: read
+
     steps:
-      - name: Checkout
+      - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
 
-      - name: Set up Python
-        run: uv python install 3.12
+      - name: Install project dependencies
+        run: uv sync --locked --group dev
 
-      - name: Score research quality
+      - name: Run offline research-quality evaluation
         run: uv run pytest tests/eval -x -s
 
   mcp-tests:
+    name: MCP service tests and race detection
     runs-on: ubuntu-latest
     permissions:
       contents: read
+
     steps:
-      - name: Checkout
+      - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -60,9 +70,9 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: "1.25.5"
+          go-version-file: mcp/go.mod
           cache-dependency-path: mcp/go.sum
 
-      - name: Run MCP Go tests
-        run: go test -race ./...
+      - name: Run MCP tests with race detection
         working-directory: mcp
+        run: go test -race ./...

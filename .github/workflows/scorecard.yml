@@ -27,43 +27,34 @@ jobs:
   analysis:
     name: Scorecard analysis
     runs-on: ubuntu-latest
-    # Job-level permissions fully replace the top-level block (unlisted scopes
-    # default to none), so the reads checkout and Scorecard need are explicit.
+
     permissions:
-      # Needed by actions/checkout to clone the repo, and by Scorecard to read
-      # workflow files for its Dangerous-Workflow / Token-Permissions checks.
       contents: read
       actions: read
-      # Needed to upload the SARIF results to the code-scanning dashboard.
       security-events: write
-      # Needed to publish results and obtain a badge (uses OIDC, no secrets).
       id-token: write
 
     steps:
-      - name: Checkout
+      - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Run OpenSSF Scorecard
+      - name: Run analysis
         uses: ossf/scorecard-action@4eaacf0543bb3f2c246792bd56e8cdeffafb205a # v2.4.3
         with:
-          results_file: scorecard.sarif
+          results_file: results.sarif
           results_format: sarif
-          # Publishes results to the OpenSSF REST API for the public badge and
-          # trend tracking. Set to false if maintainers prefer to keep the
-          # score private (the SARIF upload below still works either way).
           publish_results: true
 
-      # Retain the raw SARIF as a build artifact for offline inspection.
       - name: Upload artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: scorecard-sarif
-          path: scorecard.sarif
+          name: SARIF file
+          path: results.sarif
           retention-days: 5
 
-      - name: Upload SARIF to code-scanning
-        uses: github/codeql-action/upload-sarif@7188fc363630916deb702c7fdcf4e481b751f97a # v4.37.1
+      - name: Upload to code-scanning
+        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
-          sarif_file: scorecard.sarif
+          sarif_file: results.sarif
